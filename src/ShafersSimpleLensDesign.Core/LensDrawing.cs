@@ -149,11 +149,7 @@ public sealed class LensDrawing
             }
             else
             {
-                double r = 1 / c[k], qz = zl - r;
-                double b = y * m + qz * nn, cc = y * y + qz * qz - r * r, disc = b * b - cc;
-                if (disc < 0) return null;
-                double root = Math.Sqrt(disc), s1 = -b - root, s2 = -b + root;
-                s = Math.Abs(zl + s1 * nn) < Math.Abs(zl + s2 * nn) ? s1 : s2;
+                if (!SkewTrace.Hit(c[k], 0, y, zl, 0, m, nn, out s)) return null;
                 ny = -(y + s * m) * c[k]; nz = 1 - (zl + s * nn) * c[k];
             }
             y += s * m; z += s * nn;

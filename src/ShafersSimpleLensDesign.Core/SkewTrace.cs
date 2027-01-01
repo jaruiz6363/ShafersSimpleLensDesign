@@ -7,6 +7,31 @@ namespace ShafersSimpleLensDesign.Core;
 /// </summary>
 public static class SkewTrace
 {
+    /// <summary>
+    /// The distance along the unit direction (l, m, n) from the point (x, y, z), in the surface's frame, to the sphere of
+    /// curvature c through its vertex, at the intersection nearer the vertex plane; false if the ray misses it. Both roots
+    /// are taken without 1/c, so the answer stays accurate as c goes to zero. With 1/c, a curvature of 1e-29, which an
+    /// aplanatic surface in a parallel beam gets from the rules' Newton iteration, put the intersection at the ray's
+    /// starting point: the ray was refracted at the entrance pupil instead of at the lens.
+    /// </summary>
+    public static bool Hit(double c, double x, double y, double z, double l, double m, double n, out double s)
+    {
+        // c (p + s d)^2 - 2 (z + s n) = 0, that is c s^2 - 2 B s + C = 0.
+        double b = n - c * (x * l + y * m + z * n), cc = c * (x * x + y * y + z * z) - 2 * z;
+        double disc = b * b - c * cc;
+        s = 0;
+        if (disc < 0) return false;
+        double q = b + (b < 0 ? -Math.Sqrt(disc) : Math.Sqrt(disc));
+        if (q == 0) return false;
+        s = cc / q;                                   // the root that becomes the plane's as c goes to zero
+        if (c != 0)
+        {
+            double far = q / c;
+            if (Math.Abs(z + far * n) < Math.Abs(z + s * n)) s = far;
+        }
+        return true;
+    }
+
     /// <summary>A ray on the image plane (the last surface's thickness beyond it): where, and which way.</summary>
     public readonly record struct Landing(double X, double Y, double L, double M, double N, bool Ok);
 
@@ -33,14 +58,7 @@ public static class SkewTrace
             }
             else
             {
-                double r = 1 / c[k];
-                double qz = z - r;
-                double b = x * l + y * m + qz * nn, cc = x * x + y * y + qz * qz - r * r;
-                double disc = b * b - cc;
-                if (disc < 0) return default;
-                double root = Math.Sqrt(disc);
-                double s1 = -b - root, s2 = -b + root;
-                s = Math.Abs(z + s1 * nn) < Math.Abs(z + s2 * nn) ? s1 : s2;
+                if (!Hit(c[k], x, y, z, l, m, nn, out s)) return default;
                 double xh = x + s * l, yh = y + s * m, zh = z + s * nn;
                 gx = -xh * c[k]; gy = -yh * c[k]; gz = 1 - zh * c[k];
             }

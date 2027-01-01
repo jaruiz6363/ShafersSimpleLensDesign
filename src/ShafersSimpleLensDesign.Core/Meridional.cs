@@ -26,16 +26,7 @@ public static class Meridional
             }
             else
             {
-                double r = 1 / c[k];
-                double qz = z - r;
-                double b = y * m + qz * nn, cc = y * y + qz * qz - r * r;
-                double disc = b * b - cc;
-                if (disc < 0) return default;
-                double root = Math.Sqrt(disc);
-                // The intersection nearer the vertex plane: the one on the same side of the center as the vertex.
-                double s1 = -b - root, s2 = -b + root;
-                double z1 = z + s1 * nn, z2 = z + s2 * nn;
-                s = Math.Abs(z1) < Math.Abs(z2) ? s1 : s2;
+                if (!SkewTrace.Hit(c[k], 0, y, z, 0, m, nn, out s)) return default;
                 double yh = y + s * m, zh = z + s * nn;
                 ny = -yh * c[k]; nz = 1 - zh * c[k];       // unit normal (towards the center for c > 0, flipped below)
             }
