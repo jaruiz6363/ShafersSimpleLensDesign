@@ -100,30 +100,29 @@ public class SpecificationTests
         Assert.NotEmpty(r.Ranked);
         foreach (var c in r.Ranked)
         {
-            // Measured on the drawing: each glass outline is its front face from −h to h (41 points), then its back face back.
-            var regions = LensDrawing.Of(c.Design, settings.HalfField).Regions.Select(g => g.Outline).ToList();
+            // The rims as drawn: each glass outline is its front face from −h to h (41 points), then its back face back. The
+            // gap is measured on the spheres themselves, at 80 heights out to the nearer rim: the outline's chords lie up to
+            // 0.03 mm inside a steep face, which the lens is not.
+            var d = c.Design;
+            var regions = LensDrawing.Of(d, settings.HalfField).Regions.Select(g => g.Outline).ToList();
+            var faces = Enumerable.Range(0, d.Count - 1).Where(q => d.Glass[q] is not null).ToList();
             for (int i = 0; i + 1 < regions.Count; i++)
             {
                 var back = regions[i].Skip(41).Reverse().ToList();
                 var front = regions[i + 1].Take(41).ToList();
                 if (Math.Abs(back[20].Z - front[20].Z) < 1e-9) continue;        // cemented
+                int qb = faces[i] + 1, qf = faces[i + 1];
                 double reach = Math.Min(back[^1].Y, front[^1].Y);
-                for (int k = 0; k <= 20; k++)
+                for (int k = 0; k <= 80; k++)
                 {
-                    double y = reach * k / 20;
-                    double gap = At(front, y) - At(back, y);
+                    double y = reach * k / 80;
+                    double gap = front[20].Z + Sag(d.Curvature[qf], y) - back[20].Z - Sag(d.Curvature[qb], y);
                     Assert.True(gap >= 0.005 * settings.Efl - 2e-3, $"{c.Layout}: {gap:F3} mm between elements at {y:F1} mm from the axis");
                 }
             }
         }
 
-        // The face's z at height y, between its points.
-        static double At(List<Pt> face, double y)
-        {
-            int j = Math.Clamp(face.FindIndex(p => p.Y >= y), 1, face.Count - 1);
-            var (a, b) = (face[j - 1], face[j]);
-            return a.Z + (b.Z - a.Z) * (y - a.Y) / (b.Y - a.Y);
-        }
+        static double Sag(double c, double y) => c * y * y / (1 + Math.Sqrt(1 - c * c * y * y));
     }
 }
 
